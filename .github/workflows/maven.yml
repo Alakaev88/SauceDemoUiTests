@@ -3,32 +3,28 @@ name: Maven Tests
 
 # Когда запускать автоматическую проверку
 on:
-  # При отправке изменений в ветку main
   push:
     branches: [ main ]
-
-  # При создании Pull Request в ветку main
   pull_request:
     branches: [ main ]
 
-# Описываем задачи, которые должен выполнить GitHub
+# Права для публикации отчёта на GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 jobs:
-  # Название задачи
   test:
-    # Запускаем задачу на виртуальном компьютере Ubuntu
     runs-on: ubuntu-latest
 
-    # Передаём секретный токен в переменную окружения
     env:
       GOREST_TOKEN: ${{ secrets.GOREST_TOKEN }}
 
-    # Последовательность действий
     steps:
-      # Получаем исходный код проекта из GitHub
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      # Устанавливаем Java 22 и настраиваем кэш Maven
       - name: Set up Java
         uses: actions/setup-java@v5
         with:
@@ -39,3 +35,30 @@ jobs:
       # Запускаем все автоматизированные тесты
       - name: Run Maven tests
         run: mvn -B clean test
+
+      # ---------- Вариант A: сохранить сырые результаты ----------
+      # if: always() нужен, чтобы шаг выполнился даже при упавших тестах
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: target/allure-results
+
+      # ---------- Вариант B: отчёт на GitHub Pages ----------
+      - name: Generate Allure report
+        if: always() && github.event_name == 'push'
+        uses: simple-elf/allure-report-action@master
+        with:
+          allure_results: target/allure-results
+          allure_report: allure-report
+
+      - name: Upload Pages artifact
+        if: always() && github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report
+
+      - name: Deploy to GitHub Pages
+        if: always() && github.event_name == 'push'
+        uses: actions/deploy-pages@v4
