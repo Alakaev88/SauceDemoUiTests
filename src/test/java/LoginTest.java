@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.openqa.selenium.chrome.ChromeOptions;
 
 public class LoginTest {
     LoginPage loginPage;
@@ -12,10 +13,27 @@ public class LoginTest {
 
     @BeforeEach
     void setUp() {
-        driver = new ChromeDriver();
+        ChromeOptions options = new ChromeOptions();
+
+        // В GitHub Actions (там CI=true) запускаем без окна
+        if (System.getenv("CI") != null) {
+            options.addArguments("--headless=new");
+            options.addArguments("--no-sandbox");
+            options.addArguments("--disable-dev-shm-usage");
+            options.addArguments("--window-size=1920,1080");
+        }
+
+        driver = new ChromeDriver(options);
         loginPage = new LoginPage(driver);
         productsPage = new ProductsPage(driver);
     }
+
+//    @BeforeEach
+//    void setUp() {
+//        driver = new ChromeDriver();
+//        loginPage = new LoginPage(driver);
+//        productsPage = new ProductsPage(driver);
+//    }
 
     @Test
     void successfulLoginTest() {
@@ -52,10 +70,14 @@ public class LoginTest {
         System.out.println(errorText);
         assertEquals("Epic sadface: Username and password do not match any user in this service", errorText);
     }
-
     @AfterEach
-    void tearDown(){
-        driver.quit();
-
+    void tearDown() {
+        if (driver != null) {
+            driver.quit();
+        }
     }
+//    @AfterEach
+//    void tearDown(){
+//        driver.quit();
+//    }
 }

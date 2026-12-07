@@ -14,6 +14,8 @@ import io.qameta.allure.Owner;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.qameta.allure.Story;
+import com.codeborne.selenide.Configuration;
+import org.openqa.selenium.chrome.ChromeOptions;
 
 public class SelenideLoginTest {
     static {
@@ -23,9 +25,23 @@ public class SelenideLoginTest {
     SelenideProductsPage productsPage = new SelenideProductsPage();
 
     @BeforeEach
-    void setUP(){
+    void setUP() {
+        if (System.getenv("CI") != null) {
+            ChromeOptions options = new ChromeOptions();
+            options.addArguments("--no-sandbox");
+            options.addArguments("--disable-dev-shm-usage");
+
+            Configuration.headless = true;
+            Configuration.browserSize = "1920x1080";
+            Configuration.browserCapabilities = options;
+        }
+
         open("https://www.saucedemo.com/");
     }
+//    @BeforeEach
+//    void setUP(){
+//        open("https://www.saucedemo.com/");
+//    }
     @Epic("Авторизация")
     @Feature("Вход в систему")
     @Story("Авторизация с верными учетными данными")
