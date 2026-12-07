@@ -1,0 +1,41 @@
+# Название нашего CI-процесса
+name: Maven Tests
+
+# Когда запускать автоматическую проверку
+on:
+  # При отправке изменений в ветку main
+  push:
+    branches: [ main ]
+
+  # При создании Pull Request в ветку main
+  pull_request:
+    branches: [ main ]
+
+# Описываем задачи, которые должен выполнить GitHub
+jobs:
+  # Название задачи
+  test:
+    # Запускаем задачу на виртуальном компьютере Ubuntu
+    runs-on: ubuntu-latest
+
+    # Передаём секретный токен в переменную окружения
+    env:
+      GOREST_TOKEN: ${{ secrets.GOREST_TOKEN }}
+
+    # Последовательность действий
+    steps:
+      # Получаем исходный код проекта из GitHub
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Устанавливаем Java 22 и настраиваем кэш Maven
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '22'
+          cache: maven
+
+      # Запускаем все автоматизированные тесты
+      - name: Run Maven tests
+        run: mvn -B clean test
